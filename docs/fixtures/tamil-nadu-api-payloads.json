@@ -1,0 +1,204 @@
+{
+  "company": "Kaveri Silks & Textiles Pvt. Ltd.",
+  "currency": "INR",
+  "moneyUnit": "paise",
+  "demoLogins": [
+    { "role": "ADMIN (SUPER_ADMIN)", "email": "admin@stockpilot.dev", "password": "Admin123!" },
+    { "role": "MANAGER (WAREHOUSE_MANAGER)", "email": "manager@stockpilot.dev", "password": "Manager123!" },
+    { "role": "STAFF (SALES_EXECUTIVE)", "email": "staff@stockpilot.dev", "password": "Staff123!" },
+    { "role": "VIEWER (INVENTORY_AUDITOR)", "email": "viewer@stockpilot.dev", "password": "Viewer123!" }
+  ],
+  "ids": {
+    "warehouses": {
+      "WH-CHN-01": 1,
+      "WH-KPM-02": 2,
+      "WH-TPR-03": 3,
+      "WH-MDU-04": 4
+    },
+    "products": {
+      "SKU-KNC-001": 1,
+      "SKU-KNC-002": 2,
+      "SKU-ARN-003": 3,
+      "SKU-COI-004": 4,
+      "SKU-MDU-005": 5,
+      "SKU-MDU-006": 6,
+      "SKU-TPR-007": 7,
+      "SKU-TPR-008": 8,
+      "SKU-TPR-009": 9,
+      "SKU-SLM-010": 10,
+      "SKU-SLM-011": 11,
+      "SKU-ERD-012": 12,
+      "SKU-ERD-013": 13,
+      "SKU-CHT-014": 14,
+      "SKU-KNC-015": 15,
+      "SKU-TPR-016": 16,
+      "SKU-MDU-017": 17,
+      "SKU-CHN-018": 18
+    }
+  },
+  "createOrder": {
+    "method": "POST",
+    "path": "/api/orders",
+    "headers": {
+      "Authorization": "Bearer <ADMIN_OR_MANAGER_OR_STAFF_TOKEN>",
+      "Content-Type": "application/json",
+      "Idempotency-Key": "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d"
+    },
+    "body": {
+      "warehouseId": 2,
+      "customer": {
+        "name": "Meenakshi Silks Madurai",
+        "email": "accounts@meenakshisilks.test",
+        "phone": "+91 452 234 7811",
+        "gstin": "33AABCM1234E1Z5",
+        "shippingAddress": "No. 18, West Masi Street, Madurai, Tamil Nadu 625001",
+        "creditLimitCents": 50000000
+      },
+      "items": [
+        { "productId": 1, "quantity": 1 }
+      ],
+      "notes": "Bridal saree retail order — Deepavali season"
+    },
+    "expected": {
+      "status": 201,
+      "orderStatus": "PENDING_PAYMENT",
+      "reservation": "ACTIVE",
+      "stock": "SKU-KNC-001 at WH-KPM-02: on_hand 3, reserved 3, available 0"
+    }
+  },
+  "oversellCheck": {
+    "method": "POST",
+    "path": "/api/orders",
+    "headers": {
+      "Authorization": "Bearer <ADMIN_OR_MANAGER_OR_STAFF_TOKEN>",
+      "Content-Type": "application/json",
+      "Idempotency-Key": "1d2c3b4a-5f6e-4d3c-8b7a-9f0e1d2c3b4a"
+    },
+    "body": {
+      "warehouseId": 2,
+      "customer": {
+        "name": "Nellai Tex Tirunelveli",
+        "email": "orders@nellai-tex.test",
+        "phone": "+91 462 233 1904",
+        "gstin": "33AACCN5678F1Z2"
+      },
+      "items": [
+        { "productId": 1, "quantity": 2 }
+      ],
+      "notes": "This order should be rejected if the seeded reservation is still active"
+    },
+    "expected": {
+      "status": 409,
+      "code": "INSUFFICIENT_STOCK",
+      "details": {
+        "shortages": [
+          {
+            "productId": 1,
+            "sku": "SKU-KNC-001",
+            "productName": "Kanchi Korvai Bridal Pattu — Maroon/Gold",
+            "warehouseId": 2,
+            "requested": 2,
+            "available": 1
+          }
+        ]
+      }
+    }
+  },
+  "payOrder": {
+    "method": "POST",
+    "path": "/api/orders/41/pay",
+    "headers": {
+      "Authorization": "Bearer <ADMIN_OR_MANAGER_OR_STAFF_TOKEN>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "method": "BANK_TRANSFER",
+      "transactionRef": "NEFT-KAVERI-20261201-001"
+    },
+    "expected": {
+      "status": 200,
+      "paymentStatus": "SUCCEEDED"
+    }
+  },
+  "cancelAndRefund": {
+    "method": "POST",
+    "path": "/api/orders/42/cancel",
+    "headers": {
+      "Authorization": "Bearer <ADMIN_OR_MANAGER_TOKEN>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "reason": "Boutique requested cancellation before dispatch",
+      "simulatePaymentFailure": false
+    },
+    "expected": {
+      "status": 200,
+      "orderStatus": "REFUNDED",
+      "refunded": true
+    }
+  },
+  "createTransfer": {
+    "method": "POST",
+    "path": "/api/transfers",
+    "headers": {
+      "Authorization": "Bearer <ADMIN_OR_MANAGER_OR_STAFF_TOKEN>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "fromWarehouseId": 3,
+      "toWarehouseId": 1,
+      "note": "Tiruppur knitwear replenishment for Chennai flagship",
+      "items": [
+        { "productId": 7, "quantity": 250 },
+        { "productId": 8, "quantity": 50 }
+      ]
+    },
+    "expected": {
+      "status": 201,
+      "transferStatus": "IN_TRANSIT"
+    }
+  },
+  "completeTransfer": {
+    "method": "POST",
+    "path": "/api/transfers/5/complete",
+    "headers": {
+      "Authorization": "Bearer <ADMIN_OR_MANAGER_OR_STAFF_TOKEN>"
+    },
+    "expected": {
+      "status": 200,
+      "transferStatus": "COMPLETED"
+    }
+  },
+  "idempotentReplay": {
+    "description": "Send createOrder twice with the same Idempotency-Key. The second response replays the first and must not create a second order.",
+    "headers": {
+      "Idempotency-Key": "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d"
+    },
+    "expectedSecondResponse": {
+      "status": 201,
+      "header": "Idempotency-Replayed: true",
+      "orderCountDelta": 1
+    }
+  },
+  "concurrentOrderTest": {
+    "description": "Fire 25 concurrent requests for SKU-KNC-001 at WH-KPM-02. With 3 on hand and 2 already reserved, exactly 1 request for quantity 1 should succeed.",
+    "requests": 25,
+    "body": {
+      "warehouseId": 2,
+      "customer": {
+        "name": "Concurrency Test Buyer",
+        "email": "concurrency@kaverisilks.test"
+      },
+      "items": [
+        { "productId": 1, "quantity": 1 }
+      ],
+      "notes": "Concurrency probe"
+    },
+    "expected": {
+      "successes": 1,
+      "failures": 24,
+      "failureCode": "INSUFFICIENT_STOCK",
+      "finalAvailable": 0
+    }
+  }
+}

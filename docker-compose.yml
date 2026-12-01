@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: stockpilot-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: stockpilot
+    ports:
+      - '5432:5432'
+    volumes:
+      - stockpilot-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d stockpilot']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    container_name: stockpilot-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgres://postgres:postgres@db:5432/stockpilot
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-please-override-in-production}
+      JWT_EXPIRES_IN: 12h
+      RESERVATION_TTL_MINUTES: 30
+      ENABLE_SWEEPER: 'true'
+      SWEEPER_INTERVAL_MS: 60000
+      CORS_ORIGIN: http://localhost:4000
+      LOG_LEVEL: info
+    ports:
+      - '4000:4000'
+    # Migrations run automatically on boot (advisory-locked and idempotent).
+    # Seed the demo data once with:
+    #   docker compose exec api node dist/db/seed.js
+    healthcheck:
+      test: ['CMD-SHELL', 'node -e "fetch(\"http://localhost:4000/api/health\").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  stockpilot-data:
