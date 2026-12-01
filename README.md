@@ -31,7 +31,8 @@ PostgreSQL 16 (row locks, CHECK constraints, transactional ledger)
 
 ## Quick start
 
-Prerequisites: **Node.js 20+** and **PostgreSQL 14+** (16 tested). No Docker needed for local dev.
+Prerequisites: **Node.js 20+** and **PostgreSQL 14+** (16 and 17 tested). No Docker needed for local
+dev.
 
 ```bash
 # 1. Install dependencies for the API and the web app
